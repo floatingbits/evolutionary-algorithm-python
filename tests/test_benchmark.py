@@ -137,3 +137,26 @@ def test_report_lists_all_configs_and_targets():
     assert "alpha" in text and "beta" in text
     assert "90% of optimum" in text
     assert "90% of best achieved" in text
+
+
+def test_identical_configs_get_identical_histories():
+    """Two identical configurations must have the exact same starting point.
+
+    The initial population is generated once and shared (as deep copies), and
+    the random stream is reset per run — identical configs must therefore
+    reproduce identical trajectories.
+    """
+    random.seed(41)
+    scenario = BenchmarkScenario(
+        name="toy-fair",
+        specimen_generator=_toy_generator(LENGTH, size=40),
+        iterations=40,
+        targets=[FractionOfBestAchieved(1.0)],
+    )
+    configs = [
+        SolverConfig(name, lambda: _toy_evolver(LENGTH)) for name in ("alpha", "beta")
+    ]
+    result = BenchmarkRunner().run(scenario, configs)
+
+    first, second = result.runs
+    assert first.history == second.history
